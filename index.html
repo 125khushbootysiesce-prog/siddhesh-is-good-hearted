@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siddhesh OS v2026.0 — Critical Update</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <!-- jsPDF for direct, reliable multi-page PDF generation on mobile & desktop -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS: OBSIDIAN / CHARCOAL DARK THEME WITH WARM GOLD ACCENTS
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #09090b;
+      --bg-charcoal: #111115;
+      --surface-card: rgba(20, 20, 26, 0.88);
+      --surface-elevated: rgba(28, 28, 36, 0.94);
+      --border-subtle: rgba(245, 158, 11, 0.18);
+      --border-strong: rgba(245, 158, 11, 0.42);
+      --gold-primary: #f59e0b;
+      --gold-bright: #fbbf24;
+      --gold-soft: rgba(245, 158, 11, 0.14);
+      --text-white: #fafafa;
+      --text-secondary: #d4d4d8;
+      --text-muted: #a1a1aa;
+      --danger-bg: rgba(225, 29, 72, 0.14);
+      --danger-border: rgba(244, 63, 94, 0.45);
+      --danger-text: #fda4af;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-border: rgba(52, 211, 153, 0.4);
+      --success-text: #6ee7b7;
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-glow: 0 24px 60px -15px rgba(0, 0, 0, 0.85), 0 0 36px -12px rgba(245, 158, 11, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--text-white);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       AMBIENT DARK BACKGROUND & GENTLE DRIFTING SILHOUETTES
+       ========================================================================== */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(245, 158, 11, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 82% 82%, rgba(217, 119, 6, 0.08) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, #101014 0%, #070709 100%);
+    }
+
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(251, 191, 36, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.65;
+    }
+
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT & PROGRESS INDICATOR
+       ========================================================================== */
+    .app-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 26px 16px 72px;
+    }
+
+    .top-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .os-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--border-strong);
+      color: var(--gold-bright);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      box-shadow: 0 0 8px var(--gold-primary);
+      animation: pulseGold 2s infinite;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .step-tracker {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .step-pip {
+      width: 18px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      transition: all 0.3s ease;
+    }
+
+    .step-pip.active {
+      width: 28px;
+      background: linear-gradient(90deg, var(--gold-primary), var(--gold-bright));
+    }
+
+    .step-pip.completed {
+      background: #10b981;
+    }
+
+    /* ==========================================================================
+       CARD & INTERACTIVE COMPONENTS
+       ========================================================================== */
+    .main-card {
+      background: var(--surface-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 26px 20px;
+      box-shadow: var(--shadow-glow);
+      animation: fadeSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 640px) {
+      .main-card {
+        padding: 36px 36px;
+      }
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      font-size: clamp(25px, 5vw, 34px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+      color: var(--text-white);
+    }
+
+    h2 {
+      font-size: clamp(21px, 4.5vw, 27px);
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      margin: 0 0 8px;
+      color: var(--text-white);
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin: 0 0 22px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 560px) {
+      .spec-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .spec-item {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+    }
+
+    .spec-label {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .spec-value {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    /* Security Gate Panel */
+    .security-panel {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-top: 8px;
+    }
+
+    .gate-tag {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      background: var(--gold-soft);
+      border: 1px solid var(--border-strong);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .gate-question {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-white);
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+
+    .password-input {
+      width: 100%;
+      padding: 13px 16px;
+      font-family: "Inter", sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-white);
+      background: #09090b;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .password-input::placeholder {
+      color: #71717a;
+      font-weight: 400;
+    }
+
+    .password-input:focus {
+      outline: none;
+      border-color: var(--gold-primary);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      position: relative;
+      min-height: 46px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      font-family: "Inter", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #09090b;
+      box-shadow: 0 8px 22px -6px rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      transform: translateY(-1px);
+    }
+
+    .btn-hint {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--gold-bright);
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+
+    .btn-hint:hover {
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-white);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-decline {
+      background: rgba(225, 29, 72, 0.14);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .roast-alert {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .shake-anim {
+      animation: shakeHorizontal 0.36s ease;
+    }
+
+    @keyframes shakeHorizontal {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    /* ==========================================================================
+       TERMS & CONDITIONS CHECKBOXES
+       ========================================================================== */
+    .terms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .term-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 15px;
+      border-radius: var(--radius-md);
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .term-row:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+      color: var(--text-white);
+    }
+
+    .term-row.checked {
+      border-color: var(--gold-primary);
+      background: rgba(245, 158, 11, 0.09);
+      color: var(--text-white);
+    }
+
+    .term-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      flex-shrink: 0;
+      accent-color: var(--gold-primary);
+      cursor: pointer;
+    }
+
+    .decline-note {
+      font-size: 13px;
+      font-style: italic;
+      color: var(--text-muted);
+      margin: 6px 0 4px;
+    }
+
+    /* ==========================================================================
+       FAKE DIAGNOSTIC LOADER & ERROR 404
+       ========================================================================== */
+    .diagnostic-box {
+      background: var(--surface-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-top: 10px;
+    }
+
+    .diag-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: #09090b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24, #ef4444);
+      transition: width 0.2s ease;
+    }
+
+    .error-404-box {
+      display: none;
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(225, 29, 72, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fecdd3;
+      font-size: 14px;
+    }
+
+    .error-404-title {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: #fb7185;
+      margin-bottom: 6px;
+    }
+
+    /* ==========================================================================
+       UNLOCKED FINAL LETTER & ACTION BAR
+       ========================================================================== */
+    .unlocked-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .letter-container {
+      background: #141419;
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      font-size: 15.5px;
+      line-height: 1.75;
+      color: #f4f4f5;
+    }
+
+    @media (min-width: 640px) {
+      .letter-container {
+        padding: 34px 32px;
+      }
+    }
+
+    .letter-container p {
+      margin: 0 0 16px;
+    }
+
+    .letter-container p:last-child {
+      margin-bottom: 0;
+    }
+
+    .letter-container ul {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    .letter-container li {
+      margin-bottom: 8px;
+    }
+
+    .letter-container strong {
+      color: var(--gold-bright);
+      font-weight: 800;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Obsidian Backdrop + Gentle Floating Silhouettes -->
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="app-container">
+    <!-- Top OS Status Header -->
+    <header class="top-status-bar">
+      <div class="os-badge">
+        <span class="status-dot"></span>
+        <span>SIDDHESH OS v2026.0 • CRITICAL UPDATE</span>
+      </div>
+      <div class="step-tracker" aria-label="Verification Progress">
+        <span class="step-pip active" id="pip-0"></span>
+        <span class="step-pip" id="pip-1"></span>
+        <span class="step-pip" id="pip-2"></span>
+        <span class="step-pip" id="pip-3"></span>
+        <span class="step-pip" id="pip-4"></span>
+        <span class="step-pip" id="pip-5"></span>
+        <span class="step-pip" id="pip-6"></span>
+        <span class="step-pip" id="pip-7"></span>
+      </div>
+    </header>
+
+    <section class="main-card">
+      <!-- ======================================================================
+           STEP 0: LANDING / UPDATE SCREEN
+           ====================================================================== -->
+      <div id="step-0">
+        <h1>Annual Birthday Patch &amp; Mandatory Verification</h1>
+        <p class="subtitle">
+          Warning: Proceeding requires surviving 4 security clearances and reading instructions (we know how hard that is for you).
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-item">
+            <span class="spec-label">Build Version</span>
+            <span class="spec-value">v2026.0 (Unstable)</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Maturity Patch</span>
+            <span class="spec-value">0.00% Detected</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Fuel Reserves</span>
+            <span class="spec-value">Shawarma &amp; Lollipops</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-gold" id="start-btn">Start Verification →</button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 1: PASSWORD GATE #1
+           ====================================================================== -->
+      <div id="step-1" class="hidden">
+        <div class="security-panel" id="panel-1">
+          <span class="gate-tag">Security Check 1/4</span>
+          <label class="gate-question" for="pw-1">
+            Security Check 1/4: What is the one constant, full-time activity we have been doing nonstop for the past year instead of acting like normal, functional adults?
+          </label>
+          <input
+            type="text"
+            id="pw-1"
+            class="password-input"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Enter clearance password..."
+          />
+          <div class="btn-row">
+            <button type="button" class="btn btn-gold" id="submit-1">Verify Clearance</button>
+            <button type="button" class="btn btn-hint" id="hint-btn-1">Need a hint?</button>
+          </div>
+          <div class="hint-box" id="hint-1">
+            If you actually have to click 'Hint' for this one, maybe go back to sleep. It's literally our entire friendship's core curriculum. Starts with B, ends with your usual nonsense.
+          </div>
+          <div class="roast-alert" id="roast-1"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 2: MANDATORY TERMS & CONDITIONS (5 CHECKBOXES + DODGING DECLINE)
+           ====================================================================== -->
+      <div id="step-2" class="hidden">
+        <h2>Mandatory Terms &amp; Conditions</h2>
+        <p class="subtitle">
+          Tick all 5 boxes to unlock the next checkpoint. No skimming.
+        </p>
+
+        <div class="terms-list" id="terms-list">
+          <label class="term-row">
+            <input type="checkbox" class="tc-checkbox" />
+            <span>I accept that Khushboo is officially older, wiser, and always right (birth certificate doesn't lie, don't even start).</span>
+          </label>
+          <label class="term-row">
+            <input type="checkbox" class="tc-checkbox" />
+            <span>I admit that 90% of my daily confidence is completely unearned and slightly concerning.</span>
+          </label>
+          <label class="term-row">
+            <input type="checkbox" class="tc-checkbox" />
+            <span>I agree to stop pretending I have a valid point when I clearly lost the argument ten minutes ago.</span>
+          </label>
+          <label class="term-row">
+            <input type="checkbox" class="tc-checkbox" />
+            <span>I accept that my jokes are questionable and my arguments are mostly unnecessary.</span>
+          </label>
+          <label class="term-row">
+            <input type="checkbox" class="tc-checkbox" />
+            <span>I agree not to screenshot the nice part at the end—or at least pretend I won't because Khushboo has a reputation.</span>
+          </label>
+        </div>
+
+        <p class="decline-note">
+          Note: You cannot decline. You can certainly try clicking 'Decline'—we both know how well that's going to go for you.
+        </p>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-gold" id="accept-terms-btn" disabled>Accept &amp; Continue</button>
+          <button type="button" class="btn btn-decline" id="decline-btn">Decline</button>
+        </div>
+        <div class="roast-alert" id="decline-msg"></div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 3: PASSWORD GATE #2
+           ====================================================================== -->
+      <div id="step-3" class="hidden">
+        <div class="security-panel" id="panel-2">
+          <span class="gate-tag">Security Check 2/4</span>
+          <label class="gate-question" for="pw-2">
+            Security Check 2/4: What is the exact current operating status of your brain right now while trying to get through this?
+          </label>
+          <input
+            type="text"
+            id="pw-2"
+            class="password-input"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Enter clearance password..."
+          />
+          <div class="btn-row">
+            <button type="button" class="btn btn-gold" id="submit-2">Verify Clearance</button>
+            <button type="button" class="btn btn-hint" id="hint-btn-2">Need a hint?</button>
+          </div>
+          <div class="hint-box" id="hint-2">
+            Think of a YouTube video playing on 144p with terrible Wi-Fi. One word. Ends with '-ing', just like you overthinking simple questions.
+          </div>
+          <div class="roast-alert" id="roast-2"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 4: FAKE SYSTEM DIAGNOSTIC & ERROR 404
+           ====================================================================== -->
+      <div id="step-4" class="hidden">
+        <h2>System Diagnostic Scan</h2>
+        <p class="subtitle">
+          Running mandatory pre-birthday integrity check before unlocking final files.
+        </p>
+
+        <div class="diagnostic-box">
+          <div class="diag-header">
+            <span id="diag-text">Scanning personality... Measuring maturity... Downloading Common Sense...</span>
+            <span id="diag-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="diag-bar"></div>
+          </div>
+
+          <div class="error-404-box" id="error-404-box">
+            <span class="error-404-title">ERROR 404: COMMON SENSE NOT FOUND.</span>
+            System scan failed. Maturity levels critically low. Manual override required to proceed.
+            <div class="btn-row">
+              <button type="button" class="btn btn-gold" id="override-btn">Proceed to Manual Override →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 5: PASSWORD GATE #3
+           ====================================================================== -->
+      <div id="step-5" class="hidden">
+        <div class="security-panel" id="panel-3">
+          <span class="gate-tag">Security Check 3/4</span>
+          <label class="gate-question" for="pw-3">
+            Security Check 3/4: Complete this undeniable truth you literally just agreed to two minutes ago: 'Your jokes are ___________.'
+          </label>
+          <input
+            type="text"
+            id="pw-3"
+            class="password-input"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Enter clearance password..."
+          />
+          <div class="btn-row">
+            <button type="button" class="btn btn-gold" id="submit-3">Verify Clearance</button>
+            <button type="button" class="btn btn-hint" id="hint-btn-3">Need a hint?</button>
+          </div>
+          <div class="hint-box" id="hint-3">
+            You literally just ticked a checkbox admitting this. Did you already forget, or did you not read it? Starts with Q. Don't embarrass yourself.
+          </div>
+          <div class="roast-alert" id="roast-3"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 6: PASSWORD GATE #4 (FINAL BOSS)
+           ====================================================================== -->
+      <div id="step-6" class="hidden">
+        <div class="security-panel" id="panel-4">
+          <span class="gate-tag">Final Security Check 4/4</span>
+          <label class="gate-question" for="pw-4">
+            Final Security Check 4/4: Who is the officially older, wiser, and vastly superior human who spent way too much time making this for you?
+          </label>
+          <input
+            type="text"
+            id="pw-4"
+            class="password-input"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Enter final password..."
+          />
+          <div class="btn-row">
+            <button type="button" class="btn btn-gold" id="submit-4">Unlock Official Birthday Letter</button>
+            <button type="button" class="btn btn-hint" id="hint-btn-4">Need a hint?</button>
+          </div>
+          <div class="hint-box" id="hint-4">
+            If you need a hint for this one, I am personally revoking your birthday privileges right now. Type the name. Spell it right.
+          </div>
+          <div class="roast-alert" id="roast-4"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           STEP 7: FINAL UNLOCKED SCREEN — EXACT LETTER + PDF DOWNLOAD
+           ====================================================================== -->
+      <div id="step-7" class="hidden">
+        <div class="unlocked-banner">
+          <span class="verified-pill">✓ CLEARANCE GRANTED • v2026.0</span>
+          <div class="top-actions">
+            <button type="button" class="btn btn-gold" id="download-pdf-btn">Download Official Letter (PDF)</button>
+            <button type="button" class="btn btn-ghost" id="replay-confetti-btn">Replay Confetti</button>
+          </div>
+        </div>
+
+        <article class="letter-container" id="birthday-letter">
+          <p><strong>HAPPYYYY BIRTHDAYYYYY, SIDDHESHΗΗΗ!</strong></p>
+
+          <p>Congratulations! You've completed another year of being an absolute nuisance to society. And somehow, I'm still friends with you. At this point, I think both of us need to question our choices.</p>
+
+          <p>Another 365 days of you talking nonsense, acting smart and giving me enough reasons to question my life choices. Honestly, I think this is never going to change. Have you considered getting it checked?</p>
+
+          <p>Literally nothing has changed. We're still doing the same bakchodi, and CA exams are still finding new ways to annoy us. (My brain, however, is still buffering.)</p>
+
+          <p><strong>AND CAN WE PLEASE TALK ABOUT OUR MEETS?</strong></p>
+
+          <p>Every single time we meet, we're either getting drenched in the rain or stuck in some ridiculously long queue. I don't know whether the weather has a personal grudge against us or whether you've brought some kind of bad luck along and I'm just suffering because of it.</p>
+
+          <p>I'm starting to think we should plan our next meeting inside a gym. Oh wait, you're already there.</p>
+
+          <p>Anyway, next time, let's try meeting without getting stuck somewhere or getting drenched. I'd like to experience ONE normal outing. Thank you.</p>
+
+          <p><strong>WAIT.</strong></p>
+
+          <p>I was thinking of writing something nice, but then I remembered who I'm writing it for. Let's not expect too much.</p>
+
+          <p>Anyway, I hope this year brings you some actual progress:</p>
+
+          <ul>
+            <li>A little more weight. PLEASE. (The gym is working overtime. Try cooperating.)</li>
+            <li>A little more maturity. Highly unlikely, but miracles do happen.</li>
+            <li>A CA result that puts the biggest, happiest smile on your family's face. You've worked hard for it, and I really hope all that hard work pays off.</li>
+            <li>More fun, more new experiences, more things you enjoy and hopefully, many more outings together.</li>
+          </ul>
+
+          <p>You've got enough problems already. Don't let your own birthday become another one.</p>
+
+          <p>Okay, now comes the part where I pretend to be a responsible adult.</p>
+
+          <p>Since exams are finally over and your brain is probably still recovering, I'll spare you the usual nonsense for a minute.</p>
+
+          <p>And as the officially older, wiser and much better person in this friendship (don't argue, birth certificates don't lie), it's my responsibility to give you some free advice every year.</p>
+
+          <p>I really hope you're happy this year. Not just when something good happens or when everything goes your way, but even on ordinary days.</p>
+
+          <p>Do more things that make YOU happy. Don't let other people or situations decide how your day goes. People can make you happy, but don't let your entire happiness depend on them.</p>
+
+          <p>Be happy about even the little things you achieve. Keep trying for the things you want, and don't be too hard on yourself.</p>
+
+          <p>I hope you have more good days than bad ones. And when life decides to fuck you over (because apparently it has a subscription plan), I hope you have enough strength, patience and stubbornness to deal with it and keep going.</p>
+
+          <p>You don't need to have everything figured out right now. Just keep believing in yourself and keep trying for the life you want.</p>
+
+          <p>And I hope you always have people around you whom you can count on, people who make the difficult days a little easier and remind you that you're not alone.</p>
+
+          <p>I really hope life is kinder to you this year. You deserve good things, good people and plenty of reasons to smile.</p>
+
+          <p><strong>THAT'S ENOUGH GYAAN.</strong></p>
+
+          <p>I know your attention span has probably expired by now. And honestly, even I'm surprised I managed to write all this without insulting you midway.</p>
+
+          <p>On a serious note, I'm really glad we're still friends and that we haven't run out of nonsense to talk about.</p>
+
+          <p>I hope we stay friends for a ridiculously long time. More bakchodi, more pointless arguments, more plans and hopefully MANY more meets.</p>
+
+          <p>Although, I'd really appreciate it if the universe stopped making our outings so difficult.</p>
+
+          <p><strong>OKAY, EMOTIONAL DAMAGE CONTROL STARTS NOW.</strong></p>
+
+          <p>I have a reputation to maintain, and you're making it very difficult by having a birthday every year and expecting me to be nice.</p>
+
+          <p>I have very little patience, and your company already test most of it. Let's not make things worse.</p>
+
+          <p>And please, for once, try being a little less irritating.</p>
+
+          <p>Actually, forget it. I know that's never going to happen.</p>
+
+          <p>I think I've written enough now. My fingers are tired, my brain has stopped working, and I've officially run out of nice things to say.</p>
+
+          <p>So, before I regret being this nice, let me remind you:<br />
+          You're irritating.<br />
+          You're annoying.<br />
+          Your jokes are questionable.<br />
+          Your arguments are mostly unnecessary.<br />
+          And your existence continues to be a mild inconvenience.</p>
+
+          <p>But you're also a genuinely good friend, and I'm glad you're around.</p>
+
+          <p>(Please don't screenshot this portion. I have a reputation.)</p>
+
+          <p><strong>HAPPY BIRTHDAY ONCE AGAIN, YOU ABSOLUTE NONSENSE!</strong></p>
+
+          <p>Go eat some cake, enjoy yourself, celebrate properly and have a wonderful day.</p>
+
+          <p>And remember, tomorrow we're back to normal.</p>
+
+          <p>No special treatment. No birthday privileges. No mercy.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      /* ========================================================================
+         1. AMBIENT FLOATING SILHOUETTES (LOLLIPOPS, SHAWARMAS, DUMBBELLS, SPARKLES)
+         ======================================================================== */
+      const ambientCanvas = document.getElementById("ambient-canvas");
+      const aCtx = ambientCanvas.getContext("2d");
+      let ambientItems = [];
+
+      function resizeAmbient() {
+        ambientCanvas.width = window.innerWidth;
+        ambientCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeAmbient);
+      resizeAmbient();
+
+      function drawLollipop(ctx, size) {
+        // Drumstick / chicken lollipop silhouette
+        ctx.beginPath();
+        ctx.arc(0, -size * 0.25, size * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-size * 0.08, 0, size * 0.16, size * 0.55);
+        ctx.beginPath();
+        ctx.arc(-size * 0.08, size * 0.55, size * 0.1, 0, Math.PI * 2);
+        ctx.arc(size * 0.08, size * 0.55, size * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawShawarma(ctx, size) {
+        // Rolled shawarma wrap silhouette
+        ctx.beginPath();
+        ctx.roundRect(-size * 0.22, -size * 0.48, size * 0.44, size * 0.96, size * 0.18);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.22, -size * 0.15);
+        ctx.lineTo(size * 0.22, 0.05 * size);
+        ctx.moveTo(-size * 0.22, size * 0.18);
+        ctx.lineTo(size * 0.22, size * 0.35);
+        ctx.stroke();
+      }
+
+      function drawDumbbell(ctx, size) {
+        // Gym dumbbell silhouette
+        ctx.fillRect(-size * 0.45, -size * 0.07, size * 0.9, size * 0.14);
+        ctx.fillRect(-size * 0.52, -size * 0.28, size * 0.14, size * 0.56);
+        ctx.fillRect(-size * 0.34, -size * 0.22, size * 0.1, size * 0.44);
+        ctx.fillRect(size * 0.38, -size * 0.28, size * 0.14, size * 0.56);
+        ctx.fillRect(size * 0.24, -size * 0.22, size * 0.1, size * 0.44);
+      }
+
+      function drawSparkle(ctx, size) {
+        // 4-point birthday sparkle
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.5);
+        ctx.quadraticCurveTo(0, 0, size * 0.5, 0);
+        ctx.quadraticCurveTo(0, 0, 0, size * 0.5);
+        ctx.quadraticCurveTo(0, 0, -size * 0.5, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -size * 0.5);
+        ctx.fill();
+      }
+
+      function initAmbientItems() {
+        const types = ["lollipop", "shawarma", "dumbbell", "sparkle", "dot"];
+        const count = Math.min(26, Math.max(16, Math.floor(window.innerWidth / 55)));
+        ambientItems = [];
+        for (let i = 0; i < count; i++) {
+          ambientItems.push({
+            x: Math.random() * ambientCanvas.width,
+            y: Math.random() * ambientCanvas.height,
+            size: 14 + Math.random() * 12,
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -0.12 - Math.random() * 0.22,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.004,
+            alpha: 0.06 + Math.random() * 0.08,
+            type: types[i % types.length],
+          });
+        }
+      }
+
+      function renderAmbientLoop() {
+        aCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+        ambientItems.forEach((item) => {
+          item.x += item.vx;
+          item.y += item.vy;
+          item.rot += item.vRot;
+
+          if (item.y < -30) {
+            item.y = ambientCanvas.height + 30;
+            item.x = Math.random() * ambientCanvas.width;
+          }
+          if (item.x < -30) item.x = ambientCanvas.width + 30;
+          if (item.x > ambientCanvas.width + 30) item.x = -30;
+
+          aCtx.save();
+          aCtx.translate(item.x, item.y);
+          aCtx.rotate(item.rot);
+          aCtx.fillStyle = `rgba(251, 191, 36, ${item.alpha})`;
+          aCtx.strokeStyle = `rgba(251, 191, 36, ${item.alpha * 1.25})`;
+          aCtx.lineWidth = 1.4;
+
+          if (item.type === "lollipop") {
+            drawLollipop(aCtx, item.size);
+          } else if (item.type === "shawarma") {
+            drawShawarma(aCtx, item.size);
+          } else if (item.type === "dumbbell") {
+            drawDumbbell(aCtx, item.size);
+          } else if (item.type === "sparkle") {
+            drawSparkle(aCtx, item.size * 0.85);
+          } else {
+            aCtx.beginPath();
+            aCtx.arc(0, 0, 2.2, 0, Math.PI * 2);
+            aCtx.fill();
+          }
+
+          aCtx.restore();
+        });
+        requestAnimationFrame(renderAmbientLoop);
+      }
+
+      initAmbientItems();
+      renderAmbientLoop();
+
+      /* ========================================================================
+         2. STEP NAVIGATION CONTROLLER
+         ======================================================================== */
+      const stepIds = ["step-0", "step-1", "step-2", "step-3", "step-4", "step-5", "step-6", "step-7"];
+      const pipIds = ["pip-0", "pip-1", "pip-2", "pip-3", "pip-4", "pip-5", "pip-6", "pip-7"];
+
+      function showStep(index) {
+        stepIds.forEach((id, i) => {
+          const el = document.getElementById(id);
+          if (i === index) {
+            el.classList.remove("hidden");
+          } else {
+            el.classList.add("hidden");
+          }
+        });
+
+        pipIds.forEach((id, i) => {
+          const pip = document.getElementById(id);
+          pip.classList.remove("active", "completed");
+          if (i < index) {
+            pip.classList.add("completed");
+          } else if (i === index) {
+            pip.classList.add("active");
+          }
+        });
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.getElementById("start-btn").addEventListener("click", () => {
+        showStep(1);
+        document.getElementById("pw-1").focus();
+      });
+
+      /* ========================================================================
+         3. PASSWORD GATE FACTORY (NO ANSWERS EXPOSED IN UI)
+         ======================================================================== */
+      function bindPasswordGate(opts) {
+        const inputEl = document.getElementById(opts.inputId);
+        const submitEl = document.getElementById(opts.submitId);
+        const hintBtnEl = document.getElementById(opts.hintBtnId);
+        const hintBoxEl = document.getElementById(opts.hintBoxId);
+        const roastEl = document.getElementById(opts.roastId);
+        const panelEl = document.getElementById(opts.panelId);
+        let wrongCount = 0;
+
+        hintBtnEl.addEventListener("click", () => {
+          hintBoxEl.style.display = hintBoxEl.style.display === "block" ? "none" : "block";
+        });
+
+        function checkPassword() {
+          const cleaned = inputEl.value.trim().toLowerCase();
+          if (cleaned === opts.expected) {
+            roastEl.style.display = "none";
+            opts.onUnlock();
+            return;
+          }
+
+          const message =
+            cleaned === ""
+              ? "You didn't even type anything. Bold strategy."
+              : opts.roasts[Math.min(wrongCount, opts.roasts.length - 1)];
+
+          if (cleaned !== "") {
+            wrongCount += 1;
+          }
+
+          roastEl.textContent = message;
+          roastEl.style.display = "block";
+          panelEl.classList.remove("shake-anim");
+          void panelEl.offsetWidth;
+          panelEl.classList.add("shake-anim");
+          inputEl.focus();
+        }
+
+        submitEl.addEventListener("click", checkPassword);
+        inputEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            checkPassword();
+          }
+        });
+      }
+
+      // Gate #1: bakchodi
+      bindPasswordGate({
+        inputId: "pw-1",
+        submitId: "submit-1",
+        hintBtnId: "hint-btn-1",
+        hintBoxId: "hint-1",
+        roastId: "roast-1",
+        panelId: "panel-1",
+        expected: "bakchodi",
+        roasts: [
+          "Wrong. Did your brain cells take an extended leave?",
+          "Nope. Try using the two neurons that aren't currently on vacation.",
+          "Still wrong. Honestly, I'm not even surprised anymore.",
+        ],
+        onUnlock() {
+          showStep(2);
+        },
+      });
+
+      /* ========================================================================
+         4. MANDATORY TERMS & CONDITIONS (5 CHECKBOXES + DODGING DECLINE BUTTON)
+         ======================================================================== */
+      const checkboxes = Array.from(document.querySelectorAll(".tc-checkbox"));
+      const acceptBtn = document.getElementById("accept-terms-btn");
+      const declineBtn = document.getElementById("decline-btn");
+      const declineMsg = document.getElementById("decline-msg");
+
+      const declineMessages = [
+        "Nice try.",
+        "Did you really think that would work?",
+        "Button unavailable due to lack of valid arguments.",
+        "Stop chasing it, just check the boxes.",
+      ];
+      let declineAttempts = 0;
+
+      checkboxes.forEach((box) => {
+        box.addEventListener("change", () => {
+          box.closest(".term-row").classList.toggle("checked", box.checked);
+          acceptBtn.disabled = !checkboxes.every((c) => c.checked);
+        });
+      });
+
+      function dodgeDeclineButton(e) {
+        if (e) e.preventDefault();
+        const dirX = Math.random() > 0.5 ? 1 : -1;
+        const dirY = Math.random() > 0.5 ? 1 : -1;
+        const moveX = dirX * (60 + Math.floor(Math.random() * 65));
+        const moveY = dirY * (16 + Math.floor(Math.random() * 24));
+        declineBtn.style.transform = `translate(${moveX}px, ${moveY}px)`;
+        declineMsg.textContent = declineMessages[declineAttempts % declineMessages.length];
+        declineMsg.style.display = "block";
+        declineAttempts += 1;
+      }
+
+      declineBtn.addEventListener("mouseenter", dodgeDeclineButton);
+      declineBtn.addEventListener("touchstart", dodgeDeclineButton, { passive: false });
+      declineBtn.addEventListener("click", dodgeDeclineButton);
+
+      acceptBtn.addEventListener("click", () => {
+        declineMsg.style.display = "none";
+        declineBtn.style.transform = "translate(0, 0)";
+        showStep(3);
+        document.getElementById("pw-2").focus();
+      });
+
+      // Gate #2: buffering
+      bindPasswordGate({
+        inputId: "pw-2",
+        submitId: "submit-2",
+        hintBtnId: "hint-btn-2",
+        hintBoxId: "hint-2",
+        roastId: "roast-2",
+        panelId: "panel-2",
+        expected: "buffering",
+        roasts: [
+          "Wrong. Did your brain cells take an extended leave?",
+          "Nope. Try using the two neurons that aren't currently on vacation.",
+          "Still wrong. Honestly, I'm not even surprised anymore.",
+        ],
+        onUnlock() {
+          showStep(4);
+          runDiagnosticScan();
+        },
+      });
+
+      /* ========================================================================
+         5. FAKE SYSTEM DIAGNOSTIC (STALLS AT 99% WITH ERROR 404)
+         ======================================================================== */
+      const diagText = document.getElementById("diag-text");
+      const diagPct = document.getElementById("diag-pct");
+      const diagBar = document.getElementById("diag-bar");
+      const error404Box = document.getElementById("error-404-box");
+      const overrideBtn = document.getElementById("override-btn");
+      let scanInterval = null;
+
+      function runDiagnosticScan() {
+        clearInterval(scanInterval);
+        let progress = 0;
+        diagPct.textContent = "0%";
+        diagBar.style.width = "0%";
+        diagText.textContent = "Scanning personality... Measuring maturity... Downloading Common Sense...";
+        error404Box.style.display = "none";
+
+        scanInterval = setInterval(() => {
+          if (progress < 99) {
+            progress += progress < 72 ? 8 : 3;
+            if (progress > 99) progress = 99;
+            diagPct.textContent = progress + "%";
+            diagBar.style.width = progress + "%";
+          } else {
+            clearInterval(scanInterval);
+            diagText.textContent = "Scan halted at 99% — Critical anomaly detected.";
+            error404Box.style.display = "block";
+          }
+        }, 160);
+      }
+
+      overrideBtn.addEventListener("click", () => {
+        showStep(5);
+        document.getElementById("pw-3").focus();
+      });
+
+      // Gate #3: questionable
+      bindPasswordGate({
+        inputId: "pw-3",
+        submitId: "submit-3",
+        hintBtnId: "hint-btn-3",
+        hintBoxId: "hint-3",
+        roastId: "roast-3",
+        panelId: "panel-3",
+        expected: "questionable",
+        roasts: [
+          "Wrong. Did your brain cells take an extended leave?",
+          "Nope. Try using the two neurons that aren't currently on vacation.",
+          "Still wrong. Honestly, I'm not even surprised anymore.",
+        ],
+        onUnlock() {
+          showStep(6);
+          document.getElementById("pw-4").focus();
+        },
+      });
+
+      // Gate #4: khushboo
+      bindPasswordGate({
+        inputId: "pw-4",
+        submitId: "submit-4",
+        hintBtnId: "hint-btn-4",
+        hintBoxId: "hint-4",
+        roastId: "roast-4",
+        panelId: "panel-4",
+        expected: "khushboo",
+        roasts: [
+          "Wrong. Did your brain cells take an extended leave?",
+          "Nope. Try using the two neurons that aren't currently on vacation.",
+          "Still wrong. Honestly, I'm not even surprised anymore.",
+        ],
+        onUnlock() {
+          showStep(7);
+          triggerConfetti();
+        },
+      });
+
+      /* ========================================================================
+         6. CELEBRATORY CONFETTI ANIMATION
+         ======================================================================== */
+      const confettiCanvas = document.getElementById("confetti-canvas");
+      const cCtx = confettiCanvas.getContext("2d");
+      let particles = [];
+      let confettiAnimId = null;
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeConfetti);
+      resizeConfetti();
+
+      function triggerConfetti() {
+        const palette = ["#f59e0b", "#fbbf24", "#ffffff", "#f43f5e", "#10b981", "#a855f7"];
+        particles = [];
+        for (let i = 0; i < 160; i++) {
+          particles.push({
+            x: Math.random() * confettiCanvas.width,
+            y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+            w: 7 + Math.random() * 7,
+            h: 4 + Math.random() * 5,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            vy: 2.6 + Math.random() * 4.4,
+            vx: -2 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vRot: -0.1 + Math.random() * 0.2,
+          });
+        }
+
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+        function animateConfetti() {
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          let remaining = 0;
+          particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y < confettiCanvas.height + 24) {
+              remaining += 1;
+              cCtx.save();
+              cCtx.translate(p.x, p.y);
+              cCtx.rotate(p.rot);
+              cCtx.fillStyle = p.color;
+              cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              cCtx.restore();
+            }
+          });
+
+          if (remaining > 0) {
+            confettiAnimId = requestAnimationFrame(animateConfetti);
+          } else {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          }
+        }
+
+        animateConfetti();
+      }
+
+      document.getElementById("replay-confetti-btn").addEventListener("click", triggerConfetti);
+
+      /* ========================================================================
+         7. DIRECT MULTI-PAGE PDF DOWNLOAD (Happy_Birthday_Siddhesh.pdf)
+         ======================================================================== */
+      document.getElementById("download-pdf-btn").addEventListener("click", () => {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          window.print();
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+        });
+
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const marginX = 20;
+        const marginTop = 22;
+        const marginBottom = 20;
+        const maxLineWidth = pageWidth - marginX * 2;
+        let cursorY = marginTop;
+
+        // Exact verbatim blocks matching siddhesh is annoying.pdf
+        const pdfBlocks = [
+          { text: "HAPPYYYY BIRTHDAYYYYY, SIDDHESHΗΗΗ!", bold: true },
+          { text: "Congratulations! You've completed another year of being an absolute nuisance to society. And somehow, I'm still friends with you. At this point, I think both of us need to question our choices.", bold: false },
+          { text: "Another 365 days of you talking nonsense, acting smart and giving me enough reasons to question my life choices. Honestly, I think this is never going to change. Have you considered getting it checked?", bold: false },
+          { text: "Literally nothing has changed. We're still doing the same bakchodi, and CA exams are still finding new ways to annoy us. (My brain, however, is still buffering.)", bold: false },
+          { text: "AND CAN WE PLEASE TALK ABOUT OUR MEETS?", bold: true },
+          { text: "Every single time we meet, we're either getting drenched in the rain or stuck in some ridiculously long queue. I don't know whether the weather has a personal grudge against us or whether you've brought some kind of bad luck along and I'm just suffering because of it.", bold: false },
+          { text: "I'm starting to think we should plan our next meeting inside a gym. Oh wait, you're already there.", bold: false },
+          { text: "Anyway, next time, let's try meeting without getting stuck somewhere or getting drenched. I'd like to experience ONE normal outing. Thank you.", bold: false },
+          { text: "WAIT.", bold: true },
+          { text: "I was thinking of writing something nice, but then I remembered who I'm writing it for. Let's not expect too much.", bold: false },
+          { text: "Anyway, I hope this year brings you some actual progress:", bold: false },
+          { text: "• A little more weight. PLEASE. (The gym is working overtime. Try cooperating.)", bold: false, indent: 4 },
+          { text: "• A little more maturity. Highly unlikely, but miracles do happen.", bold: false, indent: 4 },
+          { text: "• A CA result that puts the biggest, happiest smile on your family's face. You've worked hard for it, and I really hope all that hard work pays off.", bold: false, indent: 4 },
+          { text: "• More fun, more new experiences, more things you enjoy and hopefully, many more outings together.", bold: false, indent: 4 },
+          { text: "You've got enough problems already. Don't let your own birthday become another one.", bold: false },
+          { text: "Okay, now comes the part where I pretend to be a responsible adult.", bold: false },
+          { text: "Since exams are finally over and your brain is probably still recovering, I'll spare you the usual nonsense for a minute.", bold: false },
+          { text: "And as the officially older, wiser and much better person in this friendship (don't argue, birth certificates don't lie), it's my responsibility to give you some free advice every year.", bold: false },
+          { text: "I really hope you're happy this year. Not just when something good happens or when everything goes your way, but even on ordinary days.", bold: false },
+          { text: "Do more things that make YOU happy. Don't let other people or situations decide how your day goes. People can make you happy, but don't let your entire happiness depend on them.", bold: false },
+          { text: "Be happy about even the little things you achieve. Keep trying for the things you want, and don't be too hard on yourself.", bold: false },
+          { text: "I hope you have more good days than bad ones. And when life decides to fuck you over (because apparently it has a subscription plan), I hope you have enough strength, patience and stubbornness to deal with it and keep going.", bold: false },
+          { text: "You don't need to have everything figured out right now. Just keep believing in yourself and keep trying for the life you want.", bold: false },
+          { text: "And I hope you always have people around you whom you can count on, people who make the difficult days a little easier and remind you that you're not alone.", bold: false },
+          { text: "I really hope life is kinder to you this year. You deserve good things, good people and plenty of reasons to smile.", bold: false },
+          { text: "THAT'S ENOUGH GYAAN.", bold: true },
+          { text: "I know your attention span has probably expired by now. And honestly, even I'm surprised I managed to write all this without insulting you midway.", bold: false },
+          { text: "On a serious note, I'm really glad we're still friends and that we haven't run out of nonsense to talk about.", bold: false },
+          { text: "I hope we stay friends for a ridiculously long time. More bakchodi, more pointless arguments, more plans and hopefully MANY more meets.", bold: false },
+          { text: "Although, I'd really appreciate it if the universe stopped making our outings so difficult.", bold: false },
+          { text: "OKAY, EMOTIONAL DAMAGE CONTROL STARTS NOW.", bold: true },
+          { text: "I have a reputation to maintain, and you're making it very difficult by having a birthday every year and expecting me to be nice.", bold: false },
+          { text: "I have very little patience, and your company already test most of it. Let's not make things worse.", bold: false },
+          { text: "And please, for once, try being a little less irritating.", bold: false },
+          { text: "Actually, forget it. I know that's never going to happen.", bold: false },
+          { text: "I think I've written enough now. My fingers are tired, my brain has stopped working, and I've officially run out of nice things to say.", bold: false },
+          { text: "So, before I regret being this nice, let me remind you:\nYou're irritating.\nYou're annoying.\nYour jokes are questionable.\nYour arguments are mostly unnecessary.\nAnd your existence continues to be a mild inconvenience.", bold: false },
+          { text: "But you're also a genuinely good friend, and I'm glad you're around.", bold: false },
+          { text: "(Please don't screenshot this portion. I have a reputation.)", bold: false },
+          { text: "HAPPY BIRTHDAY ONCE AGAIN, YOU ABSOLUTE NONSENSE!", bold: true },
+          { text: "Go eat some cake, enjoy yourself, celebrate properly and have a wonderful day.", bold: false },
+          { text: "And remember, tomorrow we're back to normal.", bold: false },
+          { text: "No special treatment. No birthday privileges. No mercy.", bold: false },
+        ];
+
+        doc.setTextColor(20, 20, 24);
+
+        pdfBlocks.forEach((block) => {
+          doc.setFont("helvetica", block.bold ? "bold" : "normal");
+          doc.setFontSize(block.bold ? 12 : 11);
+
+          // Normalize Greek Eta characters in the title if standard Helvetica lacks glyph support
+          const cleanText = block.text.replace(/Η/g, "H");
+          const indent = block.indent || 0;
+          const lines = doc.splitTextToSize(cleanText, maxLineWidth - indent);
+          const lineHeight = 5.6;
+
+          lines.forEach((line) => {
+            if (cursorY + lineHeight > pageHeight - marginBottom) {
+              doc.addPage();
+              cursorY = marginTop;
+            }
+            doc.text(line, marginX + indent, cursorY);
+            cursorY += lineHeight;
+          });
+
+          cursorY += 3.8;
+        });
+
+        doc.save("Happy_Birthday_Siddhesh.pdf");
+      });
+    })();
+  </script>
+</body>
+</html>
